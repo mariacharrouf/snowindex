@@ -1,0 +1,37 @@
+name: Snow Index Pages
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '37 5,11,17,23 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: snow-pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'mariacharrouf/snowindex' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: |
+          mkdir -p _site/vendor
+          cp index.html sources.html *.css *.js _site/
+          cp vendor/{OFL.txt,leaflet-LICENSE.txt,leaflet.css,leaflet.js,manrope.woff2,regions.js,wintermatterhorn.jpg} _site/vendor/
+          node refresh.mjs
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+          retention-days: 1
+      - id: deploy
+        uses: actions/deploy-pages@v4
