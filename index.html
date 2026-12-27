@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snow Index — Explore the conditions.</title>
+<link rel="preload" href="vendor/manrope.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="vendor/wintermatterhorn.jpg" as="image"><link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="editorial.css">
+<script defer src="vendor/leaflet.js"></script><script defer src="vendor/regions.js"></script><script defer src="places.js"></script><script defer src="shared.js"></script><script defer src="weather.js"></script><script defer src="app.js"></script><script defer src="discover.js"></script><script defer src="alpine.js"></script><script defer src="terrain.js"></script><script defer src="stations.js"></script><script defer src="mountain.js"></script><script defer src="readings.js"></script><script defer src="sky.js"></script><script defer src="research.js"></script>
+</head><body>
+<a class="skip" href="#main" onclick="event.preventDefault();document.getElementById('main').focus()">Skip to content</a>
+<header><a class="brand" href="#explore" aria-label="Snow Index home"><svg aria-hidden="true" viewBox="0 0 52 38" width="46" height="36" fill="currentColor"><path d="M0 35 20 3h7L7 35zm12 0L32 3h7L19 35zm12 0 15-24 13 24h-8l-5.5-11.2L32 35z"/></svg>Snow Index</a>
+<nav><a href="#explore">Explore</a><a href="#conditions">Conditions</a><a href="#plan">Plan</a></nav>
+<div class="finder"><input autocomplete="off" id="search" type="search" placeholder="Search a location, mountain or ski area" aria-label="Search a location, mountain or ski area"><div id="matches" hidden></div></div>
+<div class="tools">
+<button id="faves" title="Favorites" aria-label="Favorites"><svg viewBox="0 0 24 24"><path d="M12 21 3.8 13A5.85 5.85 0 0 1 12 4.7 5.85 5.85 0 0 1 20.2 13Z"/></svg></button>
+<button id="settings" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg></button>
+<button id="theme" title="Switch appearance" aria-label="Light or dark appearance"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3a9 9 0 0 1 0 18Z"/></svg></button></div></header>
+<div id="cacheNote" hidden role="status" class="warn"></div><dialog id="panel"></dialog><main tabindex="-1" id="main"></main><aside id="tray" hidden></aside><dialog id="matrix" aria-label="Compare conditions"></dialog><footer></footer>
+</body></html>
