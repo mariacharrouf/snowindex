@@ -410,3 +410,123 @@ footer p{max-width:100%;margin:0}
 #matrix .metricRow .columns>div{overflow-wrap:anywhere}
 #weekAhead .weatherNav{position:relative}
 @media(max-width:700px){.week>div{padding-block:10px}.week>div b,.week>div small{font-size:12px}.week strong{font-size:15px}}
+
+/* V6 · compact cover and forecast atlas */
+.hero{height:clamp(72px,8vw,112px);min-height:0;padding-block:0}
+.hero img{object-position:center 25%}
+.hero h1{font-size:clamp(23px,3vw,46px);margin:0;max-width:none;letter-spacing:-.05em}
+#snowMap{padding:18px 0 0}
+#snowMap .sectionHead{margin:0 0 12px}
+#snowMap .sectionHead h2{margin:0;font-size:clamp(21px,2.4vw,36px)}
+#snowMap .mapActions{margin:0 0 8px}
+#snowMap .mapActions:has(#dayTools:empty){margin:0}
+#dayTools:empty,#pickNote:empty{display:none}
+#snowMap .sectionHead select{margin-left:auto}
+#snowMap .mapSide .forecastChoices{grid-template-columns:1fr}
+#snowMap .mapSide #pointMethod{font-size:12px}
+#snowMap .notes{margin:0}
+#outlook .readings{margin:0;padding:16px}
+#radarTop{padding-top:22px}
+#radarTop>.controls{grid-template-columns:repeat(2,minmax(0,1fr));padding-block:8px}
+#radarTop>.forecastChoices{grid-template-columns:1fr;padding-block:10px}
+#radarTop .filterExtra,#mountainBands{margin:0;border-bottom:1px solid var(--line)}
+#radarTop .filterExtra summary,#mountainBands summary,#detail summary{padding:13px 0;font-weight:700;color:var(--blue)}
+#radar td:first-child,#radar th:first-child{max-width:none;width:50%;white-space:normal}
+#radar .rankName{display:flex;gap:12px}
+#radar .rankName span{min-width:0;overflow-wrap:anywhere}
+#radar td,#radar th{padding:6px 12px}
+#radar td.snow{text-align:right}
+#radar .pick{min-height:44px}
+.resources{display:flex;flex-wrap:wrap;gap:0 20px}
+.resources a{font-size:14px;display:inline-flex;align-items:center;min-height:44px}
+#weekAhead,#readings,#bulletinArea{padding:20px 0}
+#weekAhead h2,#readings h3,#bulletinArea h2{margin:0 0 10px}
+#weekAhead p,#readings p{font-size:14px;line-height:1.55}
+.week .snowBar{color:var(--blue);font-weight:780;position:relative;padding-bottom:10px}
+.snowBar:before,.snowBar i{position:absolute;bottom:0;left:0;height:5px}
+.snowBar:before{content:'';background:var(--line);width:100%}
+.week .snowBar i{box-shadow:inset 0 0 0 1px #0001}
+@media(min-width:971px){
+ #snowMap .sectionHead select{max-width:230px}
+ .atlas #map{min-height:clamp(370px,48vh,590px)}
+ #radarTop>.forecastChoices{float:left;width:30%;padding:8px 14px}
+ #radarTop>.controls{width:70%}
+ #radarTop>.filterExtra{clear:both}
+}
+@media(max-width:1050px){
+ .week>div{grid-template-columns:1fr 1.2fr 1.25fr 1fr 1.5fr}
+}
+@media(max-width:700px){
+ .hero{height:64px}
+ .hero h1{font-size:clamp(19px,5vw,25px)}
+ #snowMap .sectionHead{gap:6px}
+ #snowMap .sectionHead select{min-width:0;width:44%;font-size:15px}
+ #snowMap .sectionHead h2{font-size:19px}
+ #snowMap .mapSide{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-block:9px}
+ #snowMap .mapSide .regionBar,#snowMap .mapSide .forecastChoices{display:contents}
+ .mapSide label{min-width:0}
+ .mapSide #pointMethod{grid-column:span 2}
+ #map{height:clamp(290px,42dvh,405px);min-height:290px}
+ #radar td,#radar th{white-space:normal;min-width:0;padding:5px}
+ #radar .rankName{gap:5px}
+ #radar table{table-layout:fixed;width:100%}
+ #radar th:first-child,#radar td:first-child{min-width:0;width:43%}
+ #radar td.snow{font-size:15px}
+ #radar .pick{width:100%;font-size:12px;line-height:1.3}
+ #radar table:has(th:nth-child(4)){min-width:500px}
+ .week>div{grid-template-columns:1fr 1.05fr 1.05fr;gap:6px;padding:10px 6px}
+ .week .symbol{grid-row:1/3;grid-column:2;display:grid;text-align:center;line-height:1.2;font-size:12px}
+ .week .skyIcon{font-size:23px}
+ .week strong{font-size:13px}
+ .week .snowBar{grid-column:3;grid-row:1;font-size:13px}
+ .week small{grid-column:3;font-size:11px}
+ .week>div b{font-size:12px}
+ #weekAhead h2{font-size:26px}
+}
+@media(max-width:970px){
+ #snowMap #map{order:2}
+ #snowMap .scale{order:3}
+ #snowMap .switches{order:4}
+ #pickPoint,#pickNote{grid-column:span 2}
+}
+#radarTop>.controls{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+#radarTop>.controls label{min-width:0}
+#radarTop .forecastChoices select{width:100%}
+#radarTop>.notes{margin:0}
+#radarTop #sortNote{display:block;font-size:13px}
+#radarTop #count{margin:10px 0 2px}
+#radarTop>.row{margin-bottom:10px}
+#radarTop .notes summary{padding:10px 0}
+#radarTop #radar .pick{white-space:normal}
+#snowMap .mapActions:has(#dayTools:empty){display:none}
+#snowMap .mapSide #pointMethod{overflow-wrap:anywhere}
+#radarTop>.controls label:is(:first-child,:last-child){grid-column:auto}
+/* V6.1 map and ranking */
+#snowMap{padding:10px 0 0;border:0}
+.mapBar,#radarTop>.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:end;padding:10px 14px;background:var(--tint)}
+.mapBar .forecastChoices,.mapBar .regionBar{display:contents}
+.mapBar label,#radarTop>.controls label{min-width:0;font:650 14px Manrope,sans-serif}
+.mapBar select,#radarTop>.controls select{display:block;width:100%;margin-top:5px}
+#snowMap #map{height:clamp(480px,59dvh,800px);min-height:0;cursor:crosshair}
+#snowMap .times{justify-content:space-between}
+#snowTools[hidden],#scaleBox[hidden]{display:none!important}
+#snowMap .scale{background:var(--surface);padding:10px 14px}
+#snowMap .notes{margin-bottom:0}
+#radarTop .row h2{font-size:clamp(21px,3vw,34px)}
+.bulletinLinks{display:flex;align-items:center;flex-wrap:wrap;gap:4px 20px}
+.bulletinLinks h3{margin:0}
+.bulletinLinks a{display:inline-flex;align-items:center;min-height:44px}
+.danger{font-weight:750;background:var(--surface);color:var(--ink);display:inline-flex;align-items:center;gap:6px;white-space:normal}
+.danger:before{content:'';border:1px solid #292c2955;display:inline-block;width:18px;height:18px;flex-shrink:0;background:var(--danger)}
+.d1{--danger:#ccff66}.d2{--danger:#ffff00}.d3{--danger:#ff9900}.d4{--danger:#ff0000}.d5{--danger:repeating-linear-gradient(135deg,#f00 0 5px,#111 5px 8px)}
+@media(max-width:850px){
+ #snowMap #map{height:clamp(375px,52dvh,580px)}
+ .mapBar,#radarTop>.controls{gap:7px;padding:8px}
+ .mapBar label,#radarTop>.controls label{font-size:12px}
+ .mapBar select,#radarTop>.controls select{font-size:14px;padding-inline:5px;min-width:0}
+ .mapBar .regionBar label{white-space:nowrap}
+ #snowMap .scale{padding:8px}
+ #radarTop>.controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #radarTop>.controls label:first-child{grid-column:span 2}
+ #radarTop>.row button{font-size:13px;padding:8px}
+}

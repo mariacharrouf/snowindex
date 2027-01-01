@@ -44,17 +44,13 @@ async function station(p){
  try{
   const values=swiss?swissReading(await textFetch(url),id):italianReading(await get(url),id)
   if(!values.length)throw Error()
-  let h
-  try{h=(await get(query([{lat,lon}],{elevation:height,hourly:'snowfall,snow_depth',past_hours:168,forecast_hours:1}))).hourly}catch{}
-  const lines=values.map(v=>{
-   const i=h?.time.indexOf(v.end)??-1
-   const actual=i<0?null:v.fresh?i>=24?sums(h.snowfall.slice(i-23,i+1),24):null:Number.isFinite(h.snow_depth[i])?100*h.snow_depth[i]:null
+  const lines=values.slice(0,swiss?2:1).map(v=>{
    const age=Date.now()/1000-v.end
-   return [v.name,date(v.end)+(age>(swiss?129600:21600)?' · STALE':''),snow(v.value),snow(actual)]
+   return [v.name,date(v.end)+(age>(swiss?129600:21600)?' · STALE':''),snow(v.value)]
   })
-  el.innerHTML=title+table(['Field','End · Alpine time','Measured','Model'],lines)+
+  el.innerHTML=title+table(['Field','End · Alpine time','Measured'],lines)+
    '<p class="meta">'+(swiss?'Manual readings. Fresh snow covers 06 UTC to 06 UTC the next day. Depth is the reference morning at 06 UTC.':'Sensor mean · source time in fixed CET. No measured fresh snow in this feed.')+
-   ' '+source+' Best Match at station coordinates and elevation, matched only at exact hours. — unavailable. Resort reports unavailable. Retrieved '+date(Date.now()/1000)+'.</p>'
+   ' Retrieved '+date(Date.now()/1000)+'.</p>'
  }catch{el.innerHTML=title+'No valid station readings available. Resort reports unavailable.'}
 }
 

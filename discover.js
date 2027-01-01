@@ -55,12 +55,6 @@ function searchEvents(){
  }
  document.addEventListener('click',e=>{if(!e.target.closest('.finder')||e.target.closest('.finder a'))$('matches').hidden=true})
 }
-function discovery(p){
- const d=data[p.id]
- return '<article><div class="row"><small>'+p.country+' &nbsp; / &nbsp; '+p.region+'</small>'+fav(p)+'</div><h3>'+go(p)+'</h3><div class="areaNames">'+p.kind+' · '+p.area+'</div>'+travelSummary(p)+
- (anchor?'<small>'+unit(distance(anchor,p),'km',1)+' straight line</small>':'')+
- '<div class="facts"><div><small>'+periodName()+'</small><b>'+snow(amount(d))+'</b></div><div><small>Elevation</small><b>'+z(d?.z)+'</b></div></div><div class="row">'+action(p)+focus(p)+'</div></article>'
-}
 function more(list){
  return list.length<=limitRows?'':'<button class="more" onclick="limitRows+=24;update()">Show more · '+limitRows+' of '+list.length+'</button>'
 }
@@ -97,7 +91,7 @@ function comparison(){
  if($('matrix').open){if(list.length)matrix();else $('matrix').close()}
 }
 function openCompare(){
- if(!s.compare.length){$('areas')?.scrollIntoView();return}
+ if(!s.compare.length){$('radarTop')?.scrollIntoView();return}
  matrix();$('matrix').showModal()
 }
 function matrix(){
@@ -117,7 +111,7 @@ function matrix(){
  $('matrix').style.setProperty('--n',list.length)
  $('matrix').innerHTML='<div class="fixed"><div class="row"><h2>Compare conditions</h2><button onclick="document.getElementById(&quot;matrix&quot;).close()">Close</button></div>'+
  columns(p=>go(p)+'<button class="plain" aria-label="Remove '+p.name+'" onclick="compare('+p.id+')">×</button>')+'</div>'+
- forecastChoices()+travelControls(true)+(tripDay>=0?'<p class="meta">'+skyNote()+'</p>':'')+'<details class="notes"><summary>Model &amp; coverage</summary><p class="meta">'+esc(pointNote())+'</p></details>'+rows.map(([l,fn])=>'<div class="metricRow"><div class="measure">'+l+'</div>'+columns(p=>fn(data[p.id],p))+'</div>').join('')+
+ forecastChoices()+travelControls(true)+'<details class="notes"><summary>Forecast coverage</summary><p class="meta">'+esc(pointNote())+'</p></details>'+rows.map(([l,fn])=>'<div class="metricRow"><div class="measure">'+l+'</div>'+columns(p=>fn(data[p.id],p))+'</div>').join('')+
  '<p class="meta">Selected regional extracts · '+[...new Set(list.filter(p=>reports[p.id]).map(p=>issuer(p)[3]))].join(' / ')+' · '+link('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+'. Confirm changes at source.</p><p class="meta">'+stamp(data.find(Boolean))+' · Requested elevations vary. — unavailable.</p><p>'+notice+'</p>'
 }
 
@@ -126,7 +120,7 @@ function grouped(list){
  const groups=[]
  for(const p of list){
   const pos=map.latLngToLayerPoint([p.lat,p.lon])
-  const group=groups.find(g=>Math.abs(g.pos.x-pos.x)<(layer==='Destinations'||layer==='Ski areas'?39:layer==='Snowfall'?51:layer==='Weather'?98:82)&&Math.abs(g.pos.y-pos.y)<(layer==='Weather'?39:33))
+  const group=groups.find(g=>Math.abs(g.pos.x-pos.x)<(layer==='Snowfall'?51:82)&&Math.abs(g.pos.y-pos.y)<33)
   if(group)group.items.push(p)
   else groups.push({pos,items:[p]})
  }
@@ -152,7 +146,7 @@ function warningValue(p){
  if(!item)return issuer(p)?'<button class="chooseRegion" onclick="selectRegion('+p.id+')">Choose region</button>':'See source'
  const {b,r}=item,state=status(b)
  return '<button class="chooseRegion" onclick="selectRegion('+p.id+')">'+esc(r.name)+'</button><br>'+
- (state==='Within published interval'?(b.dangerRatings||[]).map(x=>esc([x.mainValue,band(x.elevation),x.validTimePeriod].join(' · ')).replaceAll('_',' ')).join('<hr>')||'Unavailable':state)
+ (state==='Within published interval'?(b.dangerRatings||[]).map(x=>dangerLabel(x.mainValue)+' · '+esc([band(x.elevation),x.validTimePeriod].join(' · ')).replaceAll('_',' ')).join('<hr>')||'Unavailable':state)
 }
 async function selectRegion(id){
  const p=places[id],provider=issuer(p)

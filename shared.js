@@ -4,20 +4,47 @@ function noticeCache(message){
  const el=document.getElementById('cacheNote')
  if(el){el.hidden=false;el.textContent=message}
 }
+// The private build reuses the public cache. A local preview snapshot can bridge a failed refresh.
+async function readForecast(k){
+ const path='forecast/'+k+'.json'
+ const preview=location.hostname.endsWith('.chatgpt.site')
+ const urls=[path]
+ if(preview)urls.push('https://mariacharrouf.github.io/snowindex/'+path)
+ async function read(url){
+  const r=await fetch(url,{cache:'no-cache',signal:AbortSignal.timeout(9000)})
+  if(!r.ok)throw Error('Shared forecast unavailable')
+  const rows=await r.json()
+  for(const [id,row] of Object.entries(rows)){
+   const age=Date.now()-row.received
+   if(!Number.isFinite(age)||age>24*HOUR||age< -300000||!row.hourly?.time?.length)delete rows[id]
+  }
+  if(!Object.keys(rows).length)throw Error('Expired or missing forecasts')
+  return rows
+ }
+ // Serve the packaged snapshot immediately when current, otherwise use fresh Pages data.
+ let local={}
+ try{local=await read(path)}catch{}
+ if(preview&&(!Object.keys(local).length||Object.values(local).some(r=>Date.now()-r.received>6*HOUR))){
+  try{
+   const remote=await read(urls[1])
+   for(const [id,row] of Object.entries(remote))if(!local[id]||row.received>local[id].received)local[id]=row
+  }catch{}
+ }
+ if(!Object.keys(local).length){
+  noticeCache('Forecast cache expired or unavailable. Estimates withheld.')
+  throw Error('Shared forecast unavailable')
+ }
+ return local
+}
 async function snapshot(k){
  let entry=snapshotCache.get(k)
  if(!entry||Date.now()-entry.at>900000){
-  const task=fetch('forecast/'+k+'.json',{cache:'no-cache',signal:AbortSignal.timeout(25000)}).then(async r=>{
-   if(!r.ok)throw Error('Shared forecast unavailable')
-   const rows=await r.json()
-   if(Object.keys(rows).length!==[108,100,93,100,244][k])throw Error('Incomplete file')
-   return rows
-  })
+  const task=readForecast(k)
   entry={at:Date.now(),task}
   snapshotCache.set(k,entry)
  }
- const rows=await entry.task
- const received=Object.values(rows)[0].received,age=Date.now()-received
+ const rows=await entry.task.catch(e=>{snapshotCache.delete(k);throw e})
+ const received=Math.min(...Object.values(rows).map(row=>row.received)),age=Date.now()-received
  if(!Number.isFinite(age)||age>24*HOUR||age< -300000){
   noticeCache('Shared forecasts expired or clock incorrect. Forecasts withheld.')
   throw Error('Expired forecast')
@@ -25,7 +52,7 @@ async function snapshot(k){
  if(age>8*HOUR)noticeCache('STALE · Open-Meteo cached '+date(received/1000)+' Alpine time. Check current conditions at source.')
  return rows
 }
-const sharedBand=p=>p.height==null?0:[1,2,3].find(k=>{
+const sharedBand=p=>p.height==null?0:[1,3].find(k=>{
  const r=reference(places[p.id],k)
  return r&&r.lat===p.lat&&r.lon===p.lon&&r.height===p.height
 })

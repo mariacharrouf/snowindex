@@ -40,13 +40,10 @@ async function detail(p,elevation){
  }catch(e){
   if(p.id>=108||elevation&&+elevation!==p.height)throw e
   const d=await sharedPoint(p)
-  d.daily.precipitation_sum=[];d.h={...d.h,visibility:[],precipitation_probability:[]}
+  d.daily.precipitation_sum=[];d.h={precipitation:[],cloud_cover:[],sunshine_duration:[],...d.h,visibility:[],precipitation_probability:[]}
   noticeCache('Live detail unavailable. Shared forecast retrieved '+date(d.received/1000)+' Alpine time. Extended range, hourly probabilities and visibility limited.')
   return d
  }
-}
-async function models(p,elevation){
- return (await get(query([p],{forecast_days:5,models:'ecmwf_ifs025,icon_global,gfs_global',hourly:'snowfall',elevation}))).hourly
 }
 async function geocode(name){
  return (await get('https://geocoding-api.open-meteo.com/v1/search?'+new URLSearchParams({name,count:8}))).results||[]
@@ -55,8 +52,35 @@ let nextRoute=0
 async function drive(a,p){
  if(Date.now()<nextRoute)throw Error('Please wait a second before another route.')
  nextRoute=Date.now()+1500
- const d=await get('https://routing.openstreetmap.de/routed-car/route/v1/driving/'+[a.longitude,a.latitude].join(',')+';'+[p.lon,p.lat].join(',')+'?overview=simplified&geometries=geojson')
+ const url='https://routing.openstreetmap.de/routed-car/route/v1/driving/'+[a.longitude,a.latitude].join(',')+';'+[p.lon,p.lat].join(',')+'?overview=full&geometries=geojson&alternatives=true'
+ const d=await get(url)
  if(!d.routes?.length||d.waypoints.some(w=>w.distance>3000))throw Error('Road connection unavailable.')
- const r=d.routes[0]
- return {km:r.distance/1000,hours:r.duration/3600,line:r.geometry.coordinates.map(([x,y])=>[y,x]),time:Date.now()}
+ let r=d.routes.find(r=>!crossesForcola(r.geometry.coordinates)),via=''
+ if(!r&&p.id===5){
+  // Respect the public router's one-request-per-second limit on a second lookup.
+  const pass=places.find(x=>x.name==='Passo di Foscagno')
+  const after=nextRoute
+  await new Promise(resolve=>setTimeout(resolve,Math.max(0,after-Date.now())))
+  if(nextRoute!==after)throw Error('Forcola')
+  nextRoute=Date.now()+1500
+  try{
+   const alt=await get(url.replace(';',';'+pass.lon+','+pass.lat+';'))
+   if(alt.waypoints?.length===3&&alt.waypoints.every(w=>w.distance<=3000)){
+    r=alt.routes.find(x=>!crossesForcola(x.geometry.coordinates))
+    via=pass.name
+   }
+  }catch{throw Error('Forcola')}
+ }
+ if(!r)throw Error('Forcola')
+ return {via,km:r.distance/1000,hours:r.duration/3600,line:r.geometry.coordinates.map(([x,y])=>[y,x]),time:Date.now()}
+}
+
+// Geographic screen only. GeoNames 8436240. Never infer road status from the date.
+function crossesForcola(coords){
+ const pts=coords.map(([lon,lat])=>[(lon-10.05618)*76.7,(lat-46.44093)*111.2])
+ return pts.some(([x,y],i)=>{
+  const [a,b]=pts[i+1]||[x,y],u=a-x,v=b-y
+  const t=Math.max(0,Math.min(1,-(x*u+y*v)/(u*u+v*v||1)))
+  return Math.hypot(x+t*u,y+t*v)<0.6
+ })
 }

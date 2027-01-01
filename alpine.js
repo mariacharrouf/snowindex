@@ -1,7 +1,7 @@
 // A signed hour count selects the same time interval across every surface.
 const windowsH=[12,24,48,72,168,-24,-48,-72]
-const sorts=['Forecast snow','Recent snow','Depth','Lowest gust','Elevation','Driving time','Name','Wind','Road distance']
-const sortNames=['Highest snowfall','Most recent snowfall','Deepest snowpack','Lowest wind gusts','Highest elevation','Shortest driving time','Destination name','Lowest wind speed','Shortest road distance']
+const sorts=['Forecast snow','Depth','Lowest gust']
+const sortNames=['Highest snowfall','Deepest snowpack','Lowest wind gusts']
 function cleanSelections(ids){
  return [...new Set((Array.isArray(ids)?ids:[]).filter(i=>Number.isInteger(i)&&places[i]))].slice(0,4)
 }
@@ -23,34 +23,19 @@ function changeWindow(n){
 function periodControls(){
  return '<div class="times">'+[false,true].map(past=>'<div><b>'+(past?'Past':'Forecast')+'</b>'+windowsH.filter(n=>(n<0)===past).map(n=>'<button data-hour="'+n+'" onclick="changeWindow('+n+')">'+labelH(n)+'</button>').join('')+'</div>').join('')+'</div>'
 }
-// Editorial discovery tags only. No classification of terrain or current conditions.
-const activityTags={
- 'Alpine skiing':places.map(p=>p.id).filter(i=>i<102&&![43,50,59,60,68,80].includes(i)),
- 'Freeride':[0,2,3,4,5,7,8,9,10,12,13,14,15,16,17,18,19,20,21,22,23,24,25,27,34,38,39,40,45,48,52,61,62,63,64,65,69,71,72,74,75,76,78,81,82,83,86,87,88,89,90,91,92,93,94,96,98,100,101],
- 'Ski touring':[102,103,104,105,106,107,1,2,3,4,5,6,8,9,12,13,14,15,16,17,18,21,23,24,27,28,29,30,31,33,34,35,36,37,38,39,40,42,43,44,47,48,49,50,51,52,53,54,55,58,59,60,61,62,65,66,67,68,70,71,72,76,77,78,79,80,81,82,86,89,93,95,96,97,99,100,101]
-}
-function lastSnow(d){
- if(!d)return null
- for(let j=d.i;j>d.i-72;j--){
-  if(!Number.isFinite(d.h.snowfall[j]))return null
-  if(d.h.snowfall[j]>0)return d.h.time[j]
- }
- return -1
-}
 function ranking(p){
- const d=data[p.id],r=routes[p.id]
- return {'Forecast snow':amount(d),'Recent snow':lastSnow(d),Depth:d?.depth,Elevation:d?.z,'Lowest gust':d?.gust,'Driving time':r?.hours,Wind:d?.wind,'Road distance':r?.km}[s.sort]
+ const d=data[p.id]
+ return s.sort==='Depth'?d?.depth:s.sort==='Lowest gust'?d?.gust:amount(d)
 }
 function order(a,b){
  const x=ranking(a),y=ranking(b),has=Number.isFinite
- const asc=['Lowest gust','Wind','Driving time','Road distance'].includes(s.sort)
+ const asc=s.sort==='Lowest gust'
  return (has(x)&&has(y)?(asc?x-y:y-x):Number(has(y))-Number(has(x)))||a.name.localeCompare(b.name,'en')
 }
 function radarControls(){
  return '<div class="controls">'+
  '<label>Sort by<select id="order" onchange="pref(\'sort\',this.value)">'+sorts.map((v,i)=>'<option value="'+v+'" '+(v===s.sort?'selected':'')+'>'+sortNames[i]+'</option>').join('')+'</select></label>'+
- '<label>Period<select id="period" onchange="changeWindow(this.value)">'+periodOptions()+'</select></label>'+
- select('country','Country',['All countries',...Object.values(services).map(x=>x[0])])+select('region','Region',['All regions',...[...new Set(regions)].sort()])+select('activity','Activity',activities)+input('min','Min. snow · cm')+input('height','Min. elevation · m')+input('gust','Max. gust · km/h')+input('origin','Departure town','text')+input('limit','Max. drive · h')+'</div>'
+ select('country','Country',['All countries',...['IT','CH','FR','AT'].map(c=>services[c][0])])+select('region','Region',['All regions',...[...new Set(regions)].sort()])+'</div>'
 }
 const steps=[0,Number.MIN_VALUE,1,5,10,20,40,80]
 const colors=['#dedfd9','#afe4fb','#65c1ed','#2684ca','#294fa9','#6743ac','#ac338b','#bd2850']
@@ -77,36 +62,33 @@ function cellValues(row,point,at){
  return {...point,z:row.elevation,values}
 }
 async function loadGrid(){
- const at=baseData.find(Boolean)?.t||data.find(Boolean)?.t
+ const at=Math.floor(Date.now()/3600000)*3600
  if(!at||gridBusy||gridTime===at&&regional.length===nodes.length)return
  gridBusy=true;gridTime=at;regional=[]
  try{
   const rows=await snapshot(4)
-  gridFetched=rows[0].received/1000
-  regional=nodes.map((point,j)=>cellValues(rows[j],point,at)).filter(Boolean)
+  gridFetched=Math.min(...Object.values(rows).map(r=>r.received))/1000
+  regional=nodes.map((point,j)=>rows[j]&&cellValues(rows[j],point,at)).filter(Boolean)
  }catch{regional=[]}
  finally{gridBusy=false}
 }
-function toggleSurface(control){
- if(!control.checked)$(control.id==='pointSwitch'?'gridSwitch':'pointSwitch').checked=true
- draw(filtered(),false)
-}
+let cellsLayer,cellKey
 function snowSurface(){
  const isSnow=layer==='Snowfall',end=gridTime+Math.max(0,+s.period)*3600
  $('snowTools').hidden=!isSnow
- $('gridInfo').hidden=!isSnow||!$('gridSwitch').checked
- if(!isSnow)return
+ $('gridInfo').hidden=$('scaleBox').hidden=!isSnow
+ if(!isSnow){cellsLayer?.remove();cellKey=null;return}
+ const key=[gridBusy,gridTime,gridFetched,s.period,regional.length].join('/')
+ if(cellKey===key&&cellsLayer&&map.hasLayer(cellsLayer))return
+ cellKey=key;cellsLayer?.remove();cellsLayer=L.layerGroup().addTo(map)
  const shown=regional.filter(c=>Number.isFinite(c.values[s.period]))
  const from=gridTime+Math.min(0,+s.period)*3600
  $('gridInfo').innerHTML=shown.length?
-  '<b>ECMWF IFS · 0.25°</b> via '+source+' · '+shown.length+'/'+nodes.length+' cells · '+date(from)+' – '+date(end)+' Alpine time · retrieved '+date(gridFetched)+'. Tap a cell for its model elevation. Uncolored areas have no grid value. Destination filters affect markers only.':
+  '<b>ECMWF IFS · 0.25°</b> via '+source+' · '+shown.length+'/'+nodes.length+' cells · '+date(from)+' – '+date(end)+' Alpine time · retrieved '+date(gridFetched)+'. Native grid · blank cells have no value. Filters affect markers only.':
   (gridBusy?'Loading ECMWF cells…':'Regional grid unavailable. Only destination estimates are shown.')
- if(!shown.length&&!gridBusy)$('pointSwitch').checked=true
- if(!$('gridSwitch').checked)return
  for(const c of shown){
   const v=c.values[s.period]
-  L.rectangle([[c.lat-.125,c.lon-.125],[c.lat+.125,c.lon+.125]],{stroke:true,weight:.45,color:'#fff',opacity:.45,fillColor:colors[bin(v)],fillOpacity:v===0?.34:.78})
-   .bindPopup('<b>'+periodName()+' · '+cm(v)+' cm</b><br>ECMWF IFS 0.25° · '+z(c.z)+'<br>'+c.lat+'° N · '+c.lon+'° E<br>Model terrain · '+date(gridTime)+' Alpine time').addTo(markers)
+  L.rectangle([[c.lat-.125,c.lon-.125],[c.lat+.125,c.lon+.125]],{interactive:false,stroke:false,fillColor:colors[bin(v)],fillOpacity:v===0?.34:.76}).addTo(cellsLayer)
  }
 }
 function snowMarker(items){
